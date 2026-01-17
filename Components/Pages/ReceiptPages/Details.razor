@@ -1,0 +1,50 @@
+﻿@page "/receipts/details"
+@using Microsoft.EntityFrameworkCore
+@using _9.models
+@inject IDbContextFactory<_9.Data._9Context> DbFactory
+@inject NavigationManager NavigationManager
+
+<PageTitle>Details</PageTitle>
+
+<h1>Details</h1>
+
+<div>
+    <h2>Receipt</h2>
+    <hr />
+    @if (receipt is null)
+    {
+        <p><em>Loading...</em></p>
+    }
+    else {
+        <dl class="row">
+            <dt class="col-sm-2">Date</dt>
+            <dd class="col-sm-10">@receipt.Date</dd>
+            <dt class="col-sm-2">Amount</dt>
+            <dd class="col-sm-10">@receipt.Amount</dd>
+            <dt class="col-sm-2">Description</dt>
+            <dd class="col-sm-10">@receipt.Description</dd>
+        </dl>
+        <div>
+            <a href="@($"/receipts/edit?id={receipt.Id}")">Edit</a> |
+            <a href="@($"/receipts")">Back to List</a>
+        </div>
+    }
+</div>
+
+@code {
+    private Receipt? receipt;
+
+    [SupplyParameterFromQuery]
+    private int Id { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        using var context = DbFactory.CreateDbContext();
+        receipt = await context.Receipt.FirstOrDefaultAsync(m => m.Id == Id);
+
+        if (receipt is null)
+        {
+            NavigationManager.NavigateTo("notfound");
+        }
+    }
+}

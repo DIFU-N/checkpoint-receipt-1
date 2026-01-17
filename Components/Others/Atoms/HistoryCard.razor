@@ -1,0 +1,20 @@
+﻿<div class="w-full border flex flex-row items-center justify-between px-3">
+    <div class="flex flex-col">
+        <div class="text-[16px] font-semibold">@Title</div>
+        <div class="flex text-gray-400 gap-x-3 text-xs">
+            <p class="card-text">@Date.ToString("yyyy-MM-dd")</p>
+            <p class="card-text">@ItemCount Items</p>
+        </div>
+    </div>
+    <div>
+        Amount = &#8358 @Amount
+    </div>
+</div>
+
+@code {
+    [Parameter] public string Title { get; set; } = "";
+    [Parameter] public string Description { get; set; } = "";
+    [Parameter] public DateTime Date { get; set; } = DateTime.Now;
+    [Parameter] public int ItemCount { get; set; } = 0;
+    [Parameter] public double Amount { get; set; }
+}

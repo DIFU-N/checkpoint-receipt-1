@@ -1,0 +1,180 @@
+﻿@page "/"
+@using System.Globalization
+@using _9.models
+@inject HttpClient Http
+@* @inject IHttpClientFactory HttpFactory *@
+
+@rendermode InteractiveServer
+
+
+<PageTitle>History We Got</PageTitle>
+
+
+<div class="flex items-center justify-center min-h-screen py-10 md:py-0">
+    <div
+        class="max-w-240 w-full text-center  md:max-h-120 border border-black overflow-y-auto flex flex-col gap-4 bg-white rounded-xl p-6">
+        @* <h1>Hello, world!</h1>
+
+        <div class="font-bold ">
+            Welcome to your new app.
+
+            Okay . i think i see it.
+        </div>
+
+        <div class="flex flex-col gap-3">
+            @foreach (var item in cards)
+            {
+                <HistoryCard Title="@item.Title"
+                             Description="@item.Description"
+                             Date="@item.Date"
+                                ItemCount="@item.ItemCount" 
+                                Amount="@item.Amount"   
+                             />
+            }
+        </div> *@
+        <h1>Receipt History</h1>
+
+        <div class="mb-3 grid">
+            @* <label>Filter by Company Name:</label> *@
+            @* <InputText class="form-control" @bind-Value="companyFilter" @bind-Value:event="oninput" /> *@
+            @* <InputText class="form-control" @bind-Value="companyFilter" @bind-Value:event="oninput"
+                placeholder="Company name..." /> *@
+            <input class="border-4 w-full rounded m-6 p-6 h-8
+               border-black" @bind-value="companyFilter" @bind-value:event="oninput"
+                placeholder="Filter by Company Name" />
+            <p>Filtered count: @FilteredReceipts.Count()</p>
+
+
+        </div>
+
+        @* <div class="mb-3">
+            <label>From Date:</label>
+            <InputDate class="form-control" @bind-Value="fromDate" />
+        </div>
+
+        <div class="mb-3">
+            <label>To Date:</label>
+            <InputDate class="form-control" @bind-Value="toDate" />
+        </div> *@
+
+        <button class="btn btn-secondary mb-3 w-1/2 md:w-1/4" @onclick="ClearFilters">Clear Filters</button>
+
+        <div class="mb-3">
+            <label class="text-xl font-semibold">Sort by:</label>
+            <InputSelect class="form-select" @bind-Value="sortOption">
+                <option value="created_desc">Created (Newest first)</option>
+                <option value="created_asc">Created (Oldest first)</option>
+                <option value="invoice_desc">Invoice Date (Newest first)</option>
+                <option value="invoice_asc">Invoice Date (Oldest first)</option>
+            </InputSelect>
+
+        </div>
+
+
+        <div class="grid gap-3">
+            @foreach (var r in FilteredReceipts)
+            {
+                <div class="card p-3 border rounded">
+                    <h5>@r.CompanyName</h5>
+                    <p><strong>Invoice:</strong> @r.InvoiceNumber</p>
+                    <p><strong>Invoice Date:</strong> @r.InvoiceDate.ToShortDateString()</p>
+                    <p><strong>Created Date:</strong> @r.CreatedAt.ToShortDateString()</p>
+                    <p><strong>Total:</strong> @r.Totals.Sum(t => t.Total) @r.Totals.FirstOrDefault()?.Currency</p>
+                    <p><strong>Recipient:</strong> @r.RecipientAttention</p>
+
+                    <a class="btn btn-sm btn-success mt-2" href="@($"{AppConfig.ApiBaseUrl}/receipts/{r.Id}/docx")"
+                        target="_blank">
+                        📄 Download DOCX
+                    </a>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+@code {
+    private List<Receipt> receipts = new();
+    private string companyFilter = "";
+    private DateTime? fromDate;
+    private DateTime? toDate;
+    private string sortOption = "created_desc";
+
+    private void OnCompanyFilterChanged(string value)
+    {
+        companyFilter = value;
+        StateHasChanged(); // trigger re-render
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        receipts = await Http.GetFromJsonAsync<List<Receipt>>("receipts") ?? new List<Receipt>();
+
+        // Sort by CreatedAt descending by default
+        @* receipts = receipts.OrderByDescending(r => r.CreatedAt).ToList(); *@
+    }
+
+    private IEnumerable<Receipt> FilteredReceipts
+    {
+        get
+        {
+            var query = receipts.AsEnumerable();
+
+            // Filter by company
+            @* query = query.Where(r =>
+            string.IsNullOrWhiteSpace(companyFilter) ||
+            (r.CompanyName?.Trim().Contains(companyFilter.Trim(), StringComparison.OrdinalIgnoreCase) ?? false));
+
+        // Optional: Filter by dates
+        if (fromDate.HasValue)
+            query = query.Where(r => r.InvoiceDate.Date >= fromDate.Value.Date);
+
+        if (toDate.HasValue)
+            query = query.Where(r => r.InvoiceDate.Date <= toDate.Value.Date); *@
+
+            if (!string.IsNullOrWhiteSpace(companyFilter))
+            {
+                query = query.Where(r =>
+                r.CompanyName?.ToLower().Contains(companyFilter.ToLower(), StringComparison.OrdinalIgnoreCase) == true
+                );
+            }
+
+
+            // Sorting
+            query = sortOption switch
+            {
+                "created_desc" => query.OrderByDescending(r => r.CreatedAt),
+                "created_asc" => query.OrderBy(r => r.CreatedAt),
+                "invoice_desc" => query.OrderByDescending(r => r.InvoiceDate),
+                "invoice_asc" => query.OrderBy(r => r.InvoiceDate),
+                _ => query
+            };
+
+            return query;
+        }
+    }
+
+
+    private void ClearFilters()
+    {
+        companyFilter = "";
+        fromDate = null;
+        toDate = null;
+    }
+
+    public class Receipt
+    {
+        public string Id { get; set; } = "";
+        public string InvoiceNumber { get; set; } = "";
+        public string CompanyName { get; set; } = "";
+        public string RecipientAttention { get; set; } = "";
+        public DateTime InvoiceDate { get; set; }
+        public DateTime CreatedAt { get; set; }
+        public List<ReceiptTotal> Totals { get; set; } = new();
+    }
+
+    public class ReceiptTotal
+    {
+        public string Currency { get; set; } = "";
+        public decimal Total { get; set; }
+    }
+}

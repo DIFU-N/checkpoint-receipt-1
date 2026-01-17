@@ -1,0 +1,127 @@
+﻿@page "/receipts/create"
+@inject HttpClient Http
+@inject NavigationManager NavigationManager
+@inject IConfiguration Configuration
+@rendermode InteractiveServer
+
+<PageTitle>Create Receipt</PageTitle>
+
+<h1>Create Receipt</h1>
+
+<EditForm Model="Receipt" OnValidSubmit="ConfirmSendReceipt">
+    <DataAnnotationsValidator />
+    <ValidationSummary />
+
+    <div class="mb-3">
+        <label>Invoice Date</label>
+        <InputDate class="form-control" @bind-Value="Receipt.InvoiceDate" />
+    </div>
+
+    <div class="mb-3">
+        <label>Invoice Number</label>
+        <InputText class="form-control" @bind-Value="Receipt.InvoiceNumber" />
+    </div>
+
+    <hr />
+
+    <h4>Recipient</h4>
+
+    <select class="form-select" @bind="Receipt.RecipientId">
+        <option value="">Custom recipient</option>
+        @foreach (var r in Recipients)
+        {
+            <option value="@r.Id">@r.CompanyName</option>
+        }
+    </select>
+
+    @if (string.IsNullOrEmpty(Receipt.RecipientId))
+    {
+        <div class="mt-2">
+            <InputText class="form-control mb-2" placeholder="Attention" @bind-Value="Receipt.CustomRecipient.Attention" />
+            <InputText class="form-control mb-2" placeholder="Address" @bind-Value="Receipt.CustomRecipient.Address" />
+            <InputText class="form-control mb-2" placeholder="Company Name"
+                @bind-Value="Receipt.CustomRecipient.CompanyName" />
+        </div>
+    }
+
+    <hr />
+
+    <h4>Items</h4>
+
+    @foreach (var item in Receipt.Items)
+    {
+        <div class="border p-2 mb-2">
+            <InputText class="form-control mb-1" placeholder="Item name" @bind-Value="item.Item" />
+            <InputNumber class="form-control mb-1" placeholder="Amount" @bind-Value="item.Amount" />
+            <InputText class="form-control mb-1" placeholder="Currency" @bind-Value="item.Currency" />
+        </div>
+    }
+
+    <button type="button" class="btn btn-secondary mb-3" @onclick="AddItem">
+        ➕ Add Item
+    </button>
+
+    <br />
+
+    <button type="submit" class="btn btn-primary">
+        Save Receipt
+    </button>
+</EditForm>
+
+@if (!string.IsNullOrEmpty(receiptId))
+{
+    <hr />
+    <a class="btn btn-success" href="@($"{AppConfig.ApiBaseUrl}/receipts/{receiptId}/docx")" target="_blank">
+        Download DOCX
+    </a>
+}
+
+@code {
+
+    @* private string ApiBaseUrl => Configuration["ApiSettings:BaseUrl"]!; *@
+
+    private ReceiptCreateModel Receipt { get; set; } = new();
+
+    private List<RecipientDTO> Recipients { get; set; } = new();
+
+    private string? receiptId;
+
+    protected override async Task OnInitializedAsync()
+    {
+        Receipt ??= new ReceiptCreateModel(); // ✅ initialize if null
+        Receipt.Items ??= new List<ReceiptItemCreateModel>();
+        Receipt.CustomRecipient ??= new CustomRecipientModel();
+
+        // Add one default item
+        Receipt.Items.Add(new ReceiptItemCreateModel());
+
+        Recipients = await Http.GetFromJsonAsync<List<RecipientDTO>>("recipients")
+        ?? new();
+    }
+
+    void AddItem()
+    {
+        if (Receipt!.Items == null)
+            Receipt.Items = new List<ReceiptItemCreateModel>();
+
+        Receipt.Items.Add(new ReceiptItemCreateModel());
+    }
+
+
+    private async Task ConfirmSendReceipt()
+    {
+        var response = await Http.PostAsJsonAsync("receipts", Receipt);
+
+        if (response.IsSuccessStatusCode)
+        {
+            var result = await response.Content.ReadFromJsonAsync<CreateReceiptResponse>();
+            receiptId = result?.Id;
+        }
+    }
+
+    public class CreateReceiptResponse
+    {
+        public string Id { get; set; } = "";
+        public string InvoiceNumber { get; set; } = "";
+    }
+}

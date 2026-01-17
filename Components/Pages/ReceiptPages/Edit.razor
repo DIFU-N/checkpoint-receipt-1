@@ -1,0 +1,99 @@
+﻿@page "/receipts/edit"
+@using Microsoft.EntityFrameworkCore
+@using _9.models
+@inject IDbContextFactory<_9.Data._9Context> DbFactory
+@inject NavigationManager NavigationManager
+
+<PageTitle>Edit</PageTitle>
+
+<h1>Edit</h1>
+
+<h2>Receipt</h2>
+<hr />
+@if (Receipt is null)
+{
+    <p><em>Loading...</em></p>
+}
+else
+{
+    <div class="row">
+        <div class="col-md-4">
+            <EditForm method="post" Model="Receipt" OnValidSubmit="UpdateReceipt" FormName="edit" Enhance>
+                <DataAnnotationsValidator />
+                <ValidationSummary role="alert"/>
+                <input type="hidden" name="Receipt.Id" value="@Receipt.Id" />
+                <div class="mb-3">
+                    <label for="date" class="form-label">Date:</label>
+                    <InputDate id="date" @bind-Value="Receipt.Date" class="form-control" />
+                    <ValidationMessage For="() => Receipt.Date" class="text-danger" />
+                </div>
+                <div class="mb-3">
+                    <label for="amount" class="form-label">Amount:</label>
+                    <InputNumber id="amount" @bind-Value="Receipt.Amount" class="form-control" />
+                    <ValidationMessage For="() => Receipt.Amount" class="text-danger" />
+                </div>
+                <div class="mb-3">
+                    <label for="description" class="form-label">Description:</label>
+                    <InputText id="description" @bind-Value="Receipt.Description" class="form-control" />
+                    <ValidationMessage For="() => Receipt.Description" class="text-danger" />
+                </div>
+                <button type="submit" class="btn btn-primary">Save</button>
+            </EditForm>
+        </div>
+    </div>
+}
+
+<div>
+    <a href="/receipts">Back to List</a>
+</div>
+
+@code {
+    [SupplyParameterFromQuery]
+    private int Id { get; set; }
+
+    [SupplyParameterFromForm]
+    private Receipt? Receipt { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        using var context = DbFactory.CreateDbContext();
+        Receipt ??= await context.Receipt.FirstOrDefaultAsync(m => m.Id == Id);
+
+        if (Receipt is null)
+        {
+            NavigationManager.NavigateTo("notfound");
+        }
+    }
+
+    // To protect from overposting attacks, enable the specific properties you want to bind to.
+    // For more information, see https://learn.microsoft.com/aspnet/core/blazor/forms/#mitigate-overposting-attacks.
+    private async Task UpdateReceipt()
+    {
+        using var context = DbFactory.CreateDbContext();
+        context.Attach(Receipt!).State = EntityState.Modified;
+
+        try
+        {
+            await context.SaveChangesAsync();
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            if (!ReceiptExists(Receipt!.Id))
+            {
+                NavigationManager.NavigateTo("notfound");
+            }
+            else
+            {
+                throw;
+            }
+        }
+
+        NavigationManager.NavigateTo("/receipts");
+    }
+
+    private bool ReceiptExists(int id)
+    {
+        using var context = DbFactory.CreateDbContext();
+        return context.Receipt.Any(e => e.Id == id);
+    }
+}

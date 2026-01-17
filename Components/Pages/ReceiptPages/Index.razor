@@ -1,0 +1,38 @@
+﻿@page "/receipts"
+@using Microsoft.EntityFrameworkCore
+@using Microsoft.AspNetCore.Components.QuickGrid
+@using _9.models
+@using _9.Data
+@implements IAsyncDisposable
+@inject IDbContextFactory<_9.Data._9Context> DbFactory
+
+<PageTitle>Index</PageTitle>
+
+<h1>Index</h1>
+
+<p>
+    <a href="receipts/create">Create New</a>
+</p>
+
+<QuickGrid Class="table" Items="context.Receipt">
+    <PropertyColumn Property="receipt => receipt.Date" />
+    <PropertyColumn Property="receipt => receipt.Amount" />
+    <PropertyColumn Property="receipt => receipt.Description" />
+
+    <TemplateColumn Context="receipt">
+        <a href="@($"receipts/edit?id={receipt.Id}")">Edit</a> |
+        <a href="@($"receipts/details?id={receipt.Id}")">Details</a> |
+        <a href="@($"receipts/delete?id={receipt.Id}")">Delete</a>
+    </TemplateColumn>
+</QuickGrid>
+
+@code {
+    private _9Context context = default!;
+
+    protected override void OnInitialized()
+    {
+        context = DbFactory.CreateDbContext();
+    }
+
+    public async ValueTask DisposeAsync() => await context.DisposeAsync();
+}
