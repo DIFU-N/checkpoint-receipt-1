@@ -16,5 +16,5 @@ popd
 # popd
 
 ## run the project to build the static files. Ensure launch profile ASPNETCORE_ENVIRONMENT is set to Production!
-DOTNET_BLAZOR_WEBASSEMBLY_BUILD=1 dotnet run --launch-profile "netlify" --project ./9.csproj
-# dotnet publish ./9.csproj -c Release -o ./output
+# DOTNET_BLAZOR_WEBASSEMBLY_BUILD=1 dotnet run --launch-profile "netlify" --project ./9.csproj
+dotnet publish ./9.csproj -c Release -o ./output
